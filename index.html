@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sonic Fan Game - Post Forces Adventure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 1280px;
+            height: 720px;
+            background: #000;
+            border: 4px solid #00d4ff;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Overlay */
+        #uiLayer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* HUD */
+        .hud {
+            position: absolute;
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #00d4ff;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+        }
+
+        .hud-left {
+            display: flex;
+            gap: 40px;
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hud-label {
+            color: #fff;
+            font-size: 16px;
+            text-transform: uppercase;
+        }
+
+        /* Screens */
+        #screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            pointer-events: all;
+        }
+
+        .screen-hidden {
+            display: none !important;
+        }
+
+        /* Title Screen */
+        #titleScreen {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            animation: titleGradient 4s ease infinite;
+        }
+
+        @keyframes titleGradient {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .title-logo {
+            font-size: 80px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #00d4ff;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.8), 3px 3px 0 rgba(0, 0, 0, 0.5);
+            animation: titleBounce 1s ease-in-out infinite;
+        }
+
+        @keyframes titleBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .title-subtitle {
+            font-size: 28px;
+            color: #ff006e;
+            margin-bottom: 40px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .title-press-start {
+            font-size: 24px;
+            color: #fff;
+            animation: pulse 1s ease-in-out infinite;
+            margin-top: 60px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Menu Screen */
+        #menuScreen {
+            background: linear-gradient(135deg, #0f3460 0%, #16213e 50%, #1a1a2e 100%);
+        }
+
+        .menu-title {
+            font-size: 60px;
+            color: #00d4ff;
+            margin-bottom: 60px;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.8);
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .menu-btn {
+            padding: 15px 40px;
+            font-size: 24px;
+            font-weight: bold;
+            border: 3px solid #00d4ff;
+            background: rgba(0, 212, 255, 0.1);
+            color: #00d4ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            pointer-events: all;
+        }
+
+        .menu-btn:hover {
+            background: rgba(0, 212, 255, 0.3);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.6);
+        }
+
+        .menu-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Cutscene Screen */
+        #cutsceneScreen {
+            background: #000;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .cutscene-content {
+            width: 90%;
+            height: 90%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .cutscene-video {
+            width: 100%;
+            max-width: 800px;
+            height: 400px;
+            background: #1a1a2e;
+            border: 3px solid #00d4ff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #00d4ff;
+            font-size: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cutscene-animation {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cutscene-text {
+            font-size: 22px;
+            color: #fff;
+            max-width: 800px;
+            line-height: 1.6;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .cutscene-skip {
+            font-size: 16px;
+            color: #00d4ff;
+            opacity: 0.7;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        /* Game Screen */
+        #gameScreen {
+            background: #87ceeb;
+        }
+
+        /* Pause Menu */
+        #pauseOverlay {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: all;
+        }
+
+        #pauseOverlay.active {
+            display: flex;
+        }
+
+        .pause-menu {
+            background: rgba(26, 26, 46, 0.95);
+            border: 4px solid #00d4ff;
+            padding: 40px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .pause-title {
+            font-size: 48px;
+            color: #00d4ff;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.8);
+        }
+
+        .pause-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .pause-btn {
+            padding: 12px 30px;
+            font-size: 20px;
+            font-weight: bold;
+            border: 2px solid #00d4ff;
+            background: rgba(0, 212, 255, 0.1);
+            color: #00d4ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            pointer-events: all;
+        }
+
+        .pause-btn:hover {
+            background: rgba(0, 212, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        /* Game Over Screen */
+        #gameOverScreen {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        .game-over-title {
+            font-size: 80px;
+            color: #ff006e;
+            margin-bottom: 40px;
+            text-shadow: 0 0 20px rgba(255, 0, 110, 0.8);
+        }
+
+        .game-over-stats {
+            font-size: 28px;
+            color: #00d4ff;
+            margin-bottom: 40px;
+            line-height: 2;
+        }
+
+        /* Loading Screen */
+        #loadingScreen {
+            background: linear-gradient(135deg, #0f3460 0%, #16213e 50%, #1a1a2e 100%);
+        }
+
+        .loading-spinner {
+            width: 80px;
+            height: 80px;
+            border: 8px solid rgba(0, 212, 255, 0.3);
+            border-top: 8px solid #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 30px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 24px;
+            color: #00d4ff;
+        }
+
+        /* Responsive */
+        @media (max-width: 1280px) {
+            #gameContainer {
+                width: 100vw;
+                height: 100vh;
+                max-width: 100%;
+                max-height: 100%;
+                border: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="uiLayer">
+            <!-- Title Screen -->
+            <div id="titleScreen" class="screen">
+                <div class="title-logo">🔴 SONIC</div>
+                <div class="title-subtitle">Post Forces Adventure</div>
+                <div class="title-press-start">Press SPACE or Click to Start</div>
+            </div>
+
+            <!-- Menu Screen -->
+            <div id="menuScreen" class="screen screen-hidden">
+                <div class="menu-title">MAIN MENU</div>
+                <div class="menu-buttons">
+                    <button class="menu-btn" id="btnPlay">Play Game</button>
+                    <button class="menu-btn" id="btnStory">Watch Story</button>
+                    <button class="menu-btn" id="btnSettings">Settings</button>
+                    <button class="menu-btn" id="btnQuit">Quit</button>
+                </div>
+            </div>
+
+            <!-- Cutscene Screen -->
+            <div id="cutsceneScreen" class="screen screen-hidden">
+                <div class="cutscene-content">
+                    <div class="cutscene-video">
+                        <div class="cutscene-animation" id="cutsceneAnimation"></div>
+                    </div>
+                    <div class="cutscene-text" id="cutsceneText"></div>
+                    <div class="cutscene-skip">Press SPACE to continue...</div>
+                </div>
+            </div>
+
+            <!-- Game Screen -->
+            <div id="gameScreen" class="screen screen-hidden">
+                <div class="hud">
+                    <div class="hud-left">
+                        <div class="hud-item">
+                            <span class="hud-label">Rings:</span>
+                            <span id="ringCount">0</span>
+                        </div>
+                        <div class="hud-item">
+                            <span class="hud-label">Score:</span>
+                            <span id="scoreCount">0</span>
+                        </div>
+                    </div>
+                    <div class="hud-item">
+                        <span class="hud-label">Level:</span>
+                        <span id="levelCount">1-1</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Over Screen -->
+            <div id="gameOverScreen" class="screen screen-hidden">
+                <div class="game-over-title">GAME OVER</div>
+                <div class="game-over-stats" id="gameOverStats"></div>
+                <div class="menu-buttons">
+                    <button class="menu-btn" id="btnRetry">Try Again</button>
+                    <button class="menu-btn" id="btnMenu">Main Menu</button>
+                </div>
+            </div>
+
+            <!-- Loading Screen -->
+            <div id="loadingScreen" class="screen screen-hidden">
+                <div class="loading-spinner"></div>
+                <div class="loading-text" id="loadingText">Loading...</div>
+            </div>
+
+            <!-- Pause Overlay -->
+            <div id="pauseOverlay">
+                <div class="pause-menu">
+                    <div class="pause-title">PAUSED</div>
+                    <div class="pause-buttons">
+                        <button class="pause-btn" id="btnResume">Resume</button>
+                        <button class="pause-btn" id="btnMenu2">Main Menu</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Constants
+        const CANVAS_WIDTH = 1280;
+        const CANVAS_HEIGHT = 720;
+        const GRAVITY = 0.6;
+        const SONIC_WIDTH = 40;
+        const SONIC_HEIGHT = 50;
+        const SONIC_SPEED = 8;
+        const JUMP_POWER = 15;
+
+        // Game State
+        const gameState = {
+            currentScreen: 'title',
+            isGameRunning: false,
+            isPaused: false,
+            rings: 0,
+            score: 0,
+            level: 1,
+            lives: 3,
+            cutsceneIndex: 0
+        };
+
+        // Canvas Setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = CANVAS_HEIGHT;
+
+        // Player Object
+        const player = {
+            x: 100,
+            y: CANVAS_HEIGHT - 150,
+            width: SONIC_WIDTH,
+            height: SONIC_HEIGHT,
+            velocityX: 0,
+            velocityY: 0,
+            isJumping: false,
+            direction: 1, // 1 for right, -1 for left
+            isRunning: false,
+            frameIndex: 0,
+            animationCounter: 0
+        };
+
+        // Input Handler
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            
+            if (e.key === ' ') {
+                e.preventDefault();
+                handleSpacePress();
+            }
+            if (e.key === 'p' || e.key === 'P') {
+                togglePause();
+            }
+            if (e.key === 'Escape') {
+                if (gameState.isGameRunning) {
+                    goToMenu();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        // Menu Buttons
+        document.getElementById('btnPlay').addEventListener('click', startGame);
+        document.getElementById('btnStory').addEventListener('click', watchStory);
+        document.getElementById('btnSettings').addEventListener('click', () => alert('Settings coming soon!'));
+        document.getElementById('btnQuit').addEventListener('click', () => alert('Thanks for playing!'));
+        document.getElementById('btnResume').addEventListener('click', togglePause);
+        document.getElementById('btnMenu2').addEventListener('click', goToMenu);
+        document.getElementById('btnRetry').addEventListener('click', startGame);
+        document.getElementById('btnMenu').addEventListener('click', goToMenu);
+
+        // Screen Management
+        function showScreen(screenName) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.add('screen-hidden');
+            });
+            document.getElementById(screenName + 'Screen').classList.remove('screen-hidden');
+            gameState.currentScreen = screenName;
+        }
+
+        function handleSpacePress() {
+            if (gameState.currentScreen === 'title') {
+                showScreen('menu');
+            } else if (gameState.currentScreen === 'cutscene') {
+                nextCutscene();
+            }
+        }
+
+        // Game Functions
+        function startGame() {
+            gameState.isGameRunning = true;
+            gameState.isPaused = false;
+            gameState.rings = 0;
+            gameState.score = 0;
+            gameState.level = 1;
+            gameState.lives = 3;
+            player.x = 100;
+            player.y = CANVAS_HEIGHT - 150;
+            player.velocityX = 0;
+            player.velocityY = 0;
+            showScreen('game');
+            gameLoop();
+        }
+
+        function watchStory() {
+            gameState.cutsceneIndex = 0;
+            gameState.isPaused = false;
+            showScreen('cutscene');
+            showCutscene(0);
+        }
+
+        function goToMenu() {
+            gameState.isGameRunning = false;
+            gameState.isPaused = false;
+            showScreen('menu');
+        }
+
+        function togglePause() {
+            if (!gameState.isGameRunning) return;
+            gameState.isPaused = !gameState.isPaused;
+            document.getElementById('pauseOverlay').classList.toggle('active');
+        }
+
+        // Cutscene System
+        const cutscenes = [
+            {
+                title: "Sonic Forces - The Aftermath",
+                text: "After the defeat of the Infinite and Eggman's Phantom Ruby plan, the world begins to heal...\n\nBut something stirs in the shadows...",
+                animation: 'showCutsceneAnimation1'
+            },
+            {
+                title: "A New Threat Emerges",
+                text: "Dr. Eggman's abandoned facilities across the world are being reactivated!\n\nSonic must investigate before it's too late.",
+                animation: 'showCutsceneAnimation2'
+            },
+            {
+                title: "The Adventure Begins",
+                text: "With Tails and Knuckles by his side, Sonic embarks on a new adventure...\n\nLet the adventure begin!",
+                animation: 'showCutsceneAnimation3'
+            }
+        ];
+
+        function showCutscene(index) {
+            if (index >= cutscenes.length) {
+                startGame();
+                return;
+            }
+            
+            const cutscene = cutscenes[index];
+            document.getElementById('cutsceneText').textContent = cutscene.text;
+            const animContainer = document.getElementById('cutsceneAnimation');
+            animContainer.innerHTML = '';
+            
+            // Simple animation placeholders
+            if (index === 0) {
+                animContainer.innerHTML = '<div style="font-size: 100px; animation: bounce 1s ease-in-out infinite;">🔴</div>';
+            } else if (index === 1) {
+                animContainer.innerHTML = '<div style="font-size: 100px; animation: spin 2s linear infinite;">⚙️</div>';
+            } else if (index === 2) {
+                animContainer.innerHTML = '<div style="font-size: 100px; animation: pulse 1s ease-in-out infinite;">⭐</div>';
+            }
+        }
+
+        function nextCutscene() {
+            gameState.cutsceneIndex++;
+            showCutscene(gameState.cutsceneIndex);
+        }
+
+        // Update Player
+        function updatePlayer() {
+            if (gameState.isPaused) return;
+
+            // Horizontal movement
+            if (keys['arrowleft'] || keys['a']) {
+                player.velocityX = -SONIC_SPEED;
+                player.direction = -1;
+                player.isRunning = true;
+            } else if (keys['arrowright'] || keys['d']) {
+                player.velocityX = SONIC_SPEED;
+                player.direction = 1;
+                player.isRunning = true;
+            } else {
+                player.velocityX *= 0.8;
+                player.isRunning = false;
+            }
+
+            // Jumping
+            if ((keys[' '] || keys['w']) && !player.isJumping) {
+                player.velocityY = -JUMP_POWER;
+                player.isJumping = true;
+            }
+
+            // Apply gravity
+            player.velocityY += GRAVITY;
+            if (player.velocityY > 20) player.velocityY = 20;
+
+            // Update position
+            player.x += player.velocityX;
+            player.y += player.velocityY;
+
+            // Boundary checks
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > CANVAS_WIDTH) player.x = CANVAS_WIDTH - player.width;
+
+            // Ground collision
+            const groundY = CANVAS_HEIGHT - 100;
+            if (player.y + player.height >= groundY) {
+                player.y = groundY - player.height;
+                player.velocityY = 0;
+                player.isJumping = false;
+            }
+
+            // Animation
+            if (player.isRunning) {
+                player.animationCounter++;
+                if (player.animationCounter > 5) {
+                    player.frameIndex = (player.frameIndex + 1) % 4;
+                    player.animationCounter = 0;
+                }
+            } else {
+                player.frameIndex = 0;
+            }
+        }
+
+        // Draw Functions
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+            if (player.direction === -1) ctx.scale(-1, 1);
+            ctx.translate(-(player.width / 2), -(player.height / 2));
+
+            // Draw Sonic
+            const sonicColors = ['#0084ff', '#ff0000', '#ffff00'];
+            
+            // Body
+            ctx.fillStyle = '#0084ff';
+            ctx.beginPath();
+            ctx.ellipse(player.width / 2, player.height * 0.4, player.width * 0.5, player.height * 0.35, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Head
+            ctx.fillStyle = '#0084ff';
+            ctx.beginPath();
+            ctx.arc(player.width / 2 + 5, player.height * 0.15, player.width * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Eyes
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(player.width / 2 + 2, player.height * 0.1, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(player.width / 2 + 2, player.height * 0.1, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Quills
+            ctx.strokeStyle = '#ff0000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(player.width / 2, 5);
+            ctx.lineTo(player.width / 2 - 5, -5);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(player.width / 2 + 10, 5);
+            ctx.lineTo(player.width / 2 + 15, -5);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawGame() {
+            // Sky
+            const gradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+            gradient.addColorStop(0, '#87ceeb');
+            gradient.addColorStop(1, '#e0f6ff');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            // Clouds (background)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            const cloudTime = Date.now() * 0.0001;
+            ctx.beginPath();
+            ctx.ellipse((cloudTime * 100) % CANVAS_WIDTH, 100, 80, 40, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse((cloudTime * 50 + 400) % CANVAS_WIDTH, 150, 100, 50, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ground
+            ctx.fillStyle = '#228B22';
+            ctx.fillRect(0, CANVAS_HEIGHT - 100, CANVAS_WIDTH, 100);
+            
+            // Grass pattern
+            ctx.strokeStyle = '#1a6b1a';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < CANVAS_WIDTH; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, CANVAS_HEIGHT - 100);
+                ctx.lineTo(i + 20, CANVAS_HEIGHT - 110);
+                ctx.stroke();
+            }
+
+            // Draw platforms
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(400, CANVAS_HEIGHT - 200, 200, 30);
+            ctx.fillRect(700, CANVAS_HEIGHT - 250, 200, 30);
+            ctx.fillRect(1000, CANVAS_HEIGHT - 280, 200, 30);
+
+            // Draw rings
+            ctx.strokeStyle = '#FFD700';
+            ctx.lineWidth = 3;
+            const ringPositions = [
+                { x: 450, y: 300 },
+                { x: 550, y: 300 },
+                { x: 750, y: 350 },
+                { x: 850, y: 350 },
+                { x: 1050, y: 380 },
+                { x: 1150, y: 380 }
+            ];
+            
+            ringPositions.forEach((ring, index) => {
+                const rotate = (Date.now() * 0.003 + index) % (Math.PI * 2);
+                ctx.save();
+                ctx.translate(ring.x, ring.y);
+                ctx.rotate(rotate);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 15, 8, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+
+                // Check collision
+                const dx = player.x + player.width / 2 - ring.x;
+                const dy = player.y + player.height / 2 - ring.y;
+                if (Math.sqrt(dx * dx + dy * dy) < 40) {
+                    ringPositions.splice(index, 1);
+                    gameState.rings += 10;
+                    gameState.score += 100;
+                }
+            });
+
+            // Draw player
+            drawPlayer();
+
+            // Update HUD
+            document.getElementById('ringCount').textContent = gameState.rings;
+            document.getElementById('scoreCount').textContent = gameState.score;
+        }
+
+        // Main Game Loop
+        function gameLoop() {
+            if (!gameState.isGameRunning) return;
+
+            updatePlayer();
+            drawGame();
+
+            // Check if fell off screen
+            if (player.y > CANVAS_HEIGHT) {
+                gameState.lives--;
+                if (gameState.lives <= 0) {
+                    endGame();
+                } else {
+                    player.x = 100;
+                    player.y = CANVAS_HEIGHT - 150;
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            gameState.isGameRunning = false;
+            document.getElementById('gameOverStats').innerHTML = `
+                <div>Score: ${gameState.score}</div>
+                <div>Rings Collected: ${gameState.rings}</div>
+                <div>Level Reached: ${gameState.level}</div>
+            `;
+            showScreen('gameOver');
+        }
+
+        // Add CSS for animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes bounce {
+                0%, 100% { transform: translateY(0); }
+                50% { transform: translateY(-20px); }
+            }
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
